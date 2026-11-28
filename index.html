@@ -489,7 +489,7 @@ async function save(id, data, okMsg){
 }
 
 /* ---------- App version: tell them when a newer one is published ---------- */
-const APP_VERSION = "2026-10-28T22:50+08:00"; // bump on every publish
+const APP_VERSION = "2026-11-28T14:40+08:00"; // bump on every publish
 let swReg = null, lastUpdCheck = 0, newVersion = false;
 async function checkForUpdate(force){
   if(newVersion || (!force && Date.now() - lastUpdCheck < 60000)) return;
@@ -1134,17 +1134,19 @@ function renderActivitySheet(){
   const list = acts.filter(a => f === "all" || (f === "comment" && (a.kind === "comment" || a.kind === "suggest")) || (f === "agent" && a.by === "agent") || (f === "hearts" && (a.kind === "rate" || a.kind === "nope")));
   let lastDay = "";
   const rows = list.map(a => {
-    const u = units.find(x => x.id === a.unitId), L = actLine(a), isNew = a.by !== me.key && actTime(a) > since;
+    const link = a.kind === "suggest" ? ((a.text||"").match(/https?:\/\/\S+/) || [""])[0] : "";
+    const lid = link ? (link.match(/(\d{7,})/) || [""])[0] : "";
+    const u = units.find(x => x.id === a.unitId) || (lid ? units.find(x => (x.url||"").includes(lid) || (x.otherListings||[]).some(o => (o.url||"").includes(lid))) : null), L = actLine(a), isNew = a.by !== me.key && actTime(a) > since;
     const day = new Date(actTime(a)).toLocaleDateString("en-SG",{weekday:"long",day:"numeric",month:"short"});
     const dh = day !== lastDay ? `<div class="actday">${esc(day)}</div>` : ""; lastDay = day;
     const tile = u ? devTile(u).replace('class="pic devtile"','class="pic devtile rthumb"') : "";
     const thumb = u ? (u.photoUrl ? `<span class="actph"><img class="rthumb" src="${esc(u.photoUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.nextElementSibling.hidden=false;this.remove()"><span hidden>${tile}</span></span>` : tile) : `<div class="rthumb actgone">🏠</div>`;
     const name = (u && u.name) || a.unitName || "";
-    const attrs = a.kind === "sale" ? `data-saleopen="1"` : u ? `data-actopen="${esc(u.id)}" data-chat="${a.kind === "comment" ? 1 : 0}"` : "disabled";
+    const attrs = a.kind === "sale" ? `data-saleopen="1"` : u ? `data-actopen="${esc(u.id)}" data-chat="${a.kind === "comment" ? 1 : 0}"` : link ? `data-actlink="${esc(link)}"` : "disabled";
     return `${dh}<button class="actrow ${isNew ? "unread" : ""}" type="button" ${attrs}>
       <span class="actdot ${esc(a.by)}"></span>${thumb}
       <span class="grow"><span class="acth">${L.head}${name ? ` · <b>${esc(name)}</b>` : ""}</span>${L.text ? `<span class="actt">${esc(L.text)}</span>` : ""}
-      <span class="acta">${esc(ago(actTime(a)))}${u ? "" : name ? " · no longer on your list" : ""}</span></span>${isNew ? `<span class="actnew" aria-label="new"></span>` : ""}</button>`;
+      <span class="acta">${esc(ago(actTime(a)))}${u ? "" : link ? " · tap to open the listing ↗" : name ? " · no longer on your list" : ""}</span></span>${isNew ? `<span class="actnew" aria-label="new"></span>` : ""}</button>`;
   }).join("");
   const nNew = acts.filter(a => a.by !== me.key && actTime(a) > since).length;
   const chips = ACT_FILTERS.map(([k, l]) => `<button class="chip ${f === k ? "on" : ""}" type="button" data-actf="${k}">${esc(l || AGENT())}</button>`).join("");
@@ -1941,6 +1943,7 @@ document.addEventListener("click", ev => {
   if(t.id === "badgeBtn"){ enableBadge(); return; }
   if(t.dataset.gotab){ tab = t.dataset.gotab; try{localStorage.setItem("hs-tab",tab);}catch(e){} render(); window.scrollTo(0,0); return; }
   if(t.dataset.saleopen){ openSale(); return; }
+  if(t.dataset.actlink){ window.open(t.dataset.actlink, "_blank", "noopener"); return; }
   if(t.dataset.salerm){ removeCompeting(+t.dataset.salerm); return; }
   if(t.dataset.salemore){ saleAll = !saleAll; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if(t.id === "openCmp"){ sheet = {type:"cmp"}; renderSheet(true); return; }
