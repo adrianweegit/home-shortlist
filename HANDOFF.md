@@ -3,6 +3,14 @@
 _Last updated: 21 Oct 2026 by Claude (thread "Our Kovan Home", session
 01TR8szLVGUBomMmR9xRpemz)._
 
+## Firebase split from Number Bomb (19 Dec 2026)
+- The game now runs on its own project, `number-bomb-7a3b1`. This app stays on
+  `number-bomb-a166b` (renamed "Our Kovan Home"; never delete it). Home-only rules are
+  live and Anonymous sign-in is off. Adrian checked the app afterwards: all well.
+- Rules file is now `firestore.rules`, tested on GitHub. Old game rooms may remain as
+  harmless leftovers. Still to confirm: the first research worker run (20 Dec, 07:53).
+- The home notes below are older than this section.
+
 ## Where things stand
 - **46+ active homes** in the app; budget S$2.8M condo / S$3.0M landed; within 6 km of
   Kovan; school runs are the deciding rule (see WORKER.md), except homes with

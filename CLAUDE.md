@@ -8,8 +8,10 @@ suggest enhancements before building** unless he says "proceed".
 ## What this is
 A private home-search app for Adrian and Shernice (and their agent Andrew) at
 https://adrianweegit.github.io/home-shortlist/ — one vanilla-JS PWA (`index.html`),
-Andrew's board (`agent.html`), a service worker, and a Firestore database inside the
-Number Bomb Firebase project. The public repo holds code only; **all listing data,
+Andrew's board (`agent.html`), a service worker, and its own Firestore database
+(Firebase project ID `number-bomb-a166b`, shown as "Our Kovan Home". The ID is
+historical: the Number Bomb game moved to `number-bomb-7a3b1` on 19 Dec 2026. Never
+delete `number-bomb-a166b`; it holds all the home data). The public repo holds code only; **all listing data,
 people's names, schools and comments live in Firestore**. Never add the kids' names
 or schools to the repo (use the `hs_meta/places` keys `plmgs` and `woodleigh`).
 
@@ -27,9 +29,9 @@ or schools to the repo (use the `hs_meta/places` keys `plmgs` and `woodleigh`).
   suggestions, files, replyAt, agentSeenAt` on `hs_board/{token}` and create small docs
   in `hs_board/{token}/files`. Private things (exact hearts, Claude ratings, fair
   values, target offers, budget) never go to the board.
-- Firebase rules live in `firestore.rules.combined` (Number Bomb + this app). Any rules
-  change: edit that file, send Adrian a `.txt` copy, he pastes it into the console.
-  Don't touch the Number Bomb section.
+- Firebase rules live in `firestore.rules` (this app only). Any rules change: edit that
+  file, push a branch so the "rules tests" run on GitHub (`tests/rules.test.mjs`), then
+  send Adrian a `.txt` copy; he pastes it into the console for `number-bomb-a166b`.
 
 ## Layout of the code
 - `index.html` — the app. Firebase compat SDK 10.14.1. Key areas: filters/sort
