@@ -1,1 +1,5 @@
 __pycache__/
+tests/node_modules/
+tests/firestore.rules
+tests/package-lock.json
+tests/*.log
