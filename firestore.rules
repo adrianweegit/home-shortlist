@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Our Kovan Home - Cloud Firestore security rules.
+// Project: number-bomb-a166b. The ID is historical: Number Bomb moved to its own
+// project (number-bomb-7a3b1) in Dec 2026 and this one now serves only the home app.
+// Private to two people and the research bot, plus the agent's board by secret link.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function hsUser() {
+      return request.auth != null && (
+        (request.auth.token.email_verified == true
+          && request.auth.token.email in ['adrian.wee79@gmail.com', 'meiyi77@gmail.com'])
+        || request.auth.token.email == 'hs-bot@number-bomb-a166b.firebaseapp.com');
+    }
+    match /hs_units/{id} {
+      allow read, write: if hsUser();
+      match /comments/{c} { allow read, write: if hsUser(); }
+    }
+    match /hs_requests/{id} { allow read, write: if hsUser(); }
+    match /hs_meta/{id} { allow read, write: if hsUser(); }
+
+    // Viewing requests sent to the agent over WhatsApp. The document id is a
+    // long random code that only appears in the link he is sent. Without
+    // signing in he can open that one document (not list others) and add his
+    // reply until it expires; he cannot change anything else.
+    // The agent's permanent board. Same idea: only someone holding the long
+    // random link can open this one document (never list others), and they can
+    // only write their own reply fields while the board is active. Resetting
+    // the link in the app deletes the old document, so the old link dies.
+    match /hs_board/{token} {
+      allow read, write: if hsUser();
+      allow get: if token.size() >= 24 && resource.data.active == true;
+      allow update: if token.size() >= 24
+        && resource.data.active == true
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['replies', 'agentNote', 'suggestions', 'replyAt', 'agentSeenAt', 'files'])
+        && request.resource.data.replies is map
+        && request.resource.data.suggestions is list
+        && request.resource.data.suggestions.size() <= 50
+        && (!('files' in request.resource.data) || (request.resource.data.files is list && request.resource.data.files.size() <= 80));
+
+      // Files the agent attaches to a home (floor plans from seller agents).
+      // One small record per file, under the board only. Images are shrunk on
+      // his phone; the cap keeps each record well under Firestore's 1 MB limit.
+      // He can add and list them, never change or delete; the app can do both.
+      match /files/{fileId} {
+        allow read, write: if hsUser();
+        allow read: if token.size() >= 24
+          && get(/databases/$(database)/documents/hs_board/$(token)).data.active == true;
+        allow create: if token.size() >= 24
+          && get(/databases/$(database)/documents/hs_board/$(token)).data.active == true
+          && request.resource.data.keys().hasOnly(['unitId', 'forUrl', 'name', 'type', 'dataUrl', 'by', 'at', 'size', 'kind'])
+          && request.resource.data.by == 'agent'
+          && request.resource.data.unitId is string && request.resource.data.unitId.size() <= 80
+          && request.resource.data.name is string && request.resource.data.name.size() <= 120
+          && request.resource.data.type in ['image/jpeg', 'image/png', 'application/pdf']
+          && request.resource.data.dataUrl is string && request.resource.data.dataUrl.size() <= 980000
+          && request.resource.data.at == request.time;
+      }
+    }
+
+    match /hs_agent/{token} {
+      allow read, write: if hsUser();
+      allow get: if token.size() >= 24 && resource.data.expiresAt > request.time;
+      allow update: if token.size() >= 24
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'replyAt'])
+        && request.resource.data.reply is map
+        && request.resource.data.reply.keys().hasOnly(['homes', 'note'])
+        && request.resource.data.replyAt == request.time;
+    }
+
+    // Nothing else in this database is reachable.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
